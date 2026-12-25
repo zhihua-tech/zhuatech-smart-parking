@@ -27,7 +27,7 @@ const bodyOf = async (req) => {
 };
 const staticFiles = {
   '/': ['console.html', 'text/html; charset=utf-8'], '/console': ['console.html', 'text/html; charset=utf-8'],
-  '/driver': ['client.html', 'text/html; charset=utf-8'], '/styles.css': ['styles.css', 'text/css; charset=utf-8']
+  '/driver': ['client.html', 'text/html; charset=utf-8'], '/handover.mjs': ['handover.mjs', 'text/javascript; charset=utf-8'], '/handover.html': ['handover.html', 'text/html; charset=utf-8'], '/handover.css': ['handover.css', 'text/css; charset=utf-8'], '/styles.css': ['styles.css', 'text/css; charset=utf-8']
 };
 
 const server = http.createServer(async (req, res) => {
