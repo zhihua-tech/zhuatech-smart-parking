@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   compareBatches,
   selectRows,
+  evidence,
   reconcile,
   example,
   fields,
@@ -81,4 +82,22 @@ test("基线和新批次分别验证，不接收重复编号或空批次", () =>
     assert.throws(()=>compareBatches(invalid,example));
     assert.throws(()=>compareBatches(example,invalid));
   }
+});
+
+test("核查清单按选中编号导出，行列一致且输入只读", () => {
+  const prior = structuredClone(example);
+  const sampleId = example[1][fields[0]];
+  const details = evidence(example, [sampleId.toLowerCase()]);
+  assert.equal(details.items.length,1);
+  assert.equal(details.items[0].length, details.titles.length);
+  assert.ok(details.items[0].includes(sampleId));
+  assert.deepEqual(example,prior);
+  assert.deepEqual(evidence(example,[]).items,[]);
+  assert.deepEqual(evidence(example,["NO-MATCH-991"]).items,[]);
+  assert.throws(()=>evidence([{}],[]));
+});
+
+test("两渠道方向相反也不能看作平账，退款只扣一次",()=>{
+  const item={...example[1],[fields[5]]:100,[fields[4]]:2500};
+  assert.deepEqual(evidence([item],[item[fields[0]]]).items[0].slice(3),[0,100,2400,2500,100,0,200]);
 });

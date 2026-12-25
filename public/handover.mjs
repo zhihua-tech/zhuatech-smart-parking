@@ -176,6 +176,25 @@ export function selectRows(rows, scope, query, group) {
   );
 }
 
+/** 上海如静知华信息科技有限公司 · https://www.zhuatech.cn/ 商业授权或定制开发请微信添加微信号zhuatech或zhuatech2进行咨询。 */
+export function evidence(records, ids) {
+  reconcile(records);
+  const selected = new Set(ids.map(normalize));
+  const titles = ["班次编号", "现金应收分", "现金实收分", "现金长款分", "现金短款分", "电子净应收分", "电子实收分", "电子长款分", "电子短款分", "差异绝对值合计分"];
+  const items = [];
+  const append = (values, ...owners) => {
+    if (owners.some(id => selected.has(normalize(id)))) items.push(values);
+  };
+  if (!selected.size) return { titles, items };
+  for (const record of records) {
+    const [id, a, b, c, d, e] = fields.map(k => record[k]);
+    const cash = b - a, online = d - (c - e);
+    append([id, a, b, Math.max(0, cash), Math.max(0, -cash), c - e, d,
+      Math.max(0, online), Math.max(0, -online), Math.abs(cash) + Math.abs(online)], id);
+  }
+  return { titles, items };
+}
+
 if (typeof document !== "undefined") {
   const $ = (name) => document.getElementById(name);
   const batch = $("batch"),
@@ -190,7 +209,7 @@ if (typeof document !== "undefined") {
     version++;
     state = selection = checked = null;
     $('pin').disabled = true;
-    $('export').disabled = true;
+    $('export').disabled = $('details-csv').disabled = true;
     $('change').replaceChildren();
     $('lookup').value = '';
     $('summary').textContent = '';
@@ -213,6 +232,8 @@ if (typeof document !== "undefined") {
       }),
     );
     $("export").disabled = !selection.length;
+    $("details-csv").disabled = !selection.some(row => row[1] !== "本期缺失");
+    $("details-csv").title = "仅含匹配筛选的本期记录；缺失行请看交接明细";
     $("summary").textContent =
       state.summary + " · 当前显示 " + selection.length + " 条";
     output.hidden = false;
@@ -300,18 +321,32 @@ if (typeof document !== "undefined") {
       feedback.textContent = e.message;
     }
   };
+  $("details-csv").onclick = () => {
+    if (!selection?.length || !checked) return;
+    const batchIds = selection.filter(r => r[1] !== "本期缺失").map(r => r[0]);
+    const { titles, items } = evidence(checked, batchIds);
+    if (!items.length) {
+      feedback.textContent = "当前筛选内无可导出的核查明细。";
+      return;
+    }
+    saveSheet(csv([titles, ...items]), "smart-parking-evidence.csv");
+    feedback.textContent = "已生成本期核查明细 " + items.length + " 行。";
+  };
   $("export").onclick = () => {
     if (!selection?.length) return;
     const titles = Array.from(document.querySelectorAll('thead th:not([hidden])'), item => item.textContent);
     const body = csv([titles, ...selection]);
+    saveSheet(body, baseline ? "handover-review.csv" : "handover.csv");
+  };
+  function saveSheet(body, name) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
       new Blob([body], { type: "text/csv;charset=utf-8" }),
     );
-    a.download = baseline ? "handover-review.csv" : "handover.csv";
+    a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-  };
+  }
   window.addEventListener("pagehide", () => {
     $("clear").click();
   });
